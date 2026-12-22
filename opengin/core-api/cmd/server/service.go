@@ -393,7 +393,7 @@ func (s *Server) ReadEntities(ctx context.Context, req *pb.ReadEntityRequest) (*
 // ReplaceGraphSchema creates the graph schema, or replaces the whole of the latest one, with the
 // schema in the request (PUT). The result is stored as a new version, latest + 1.
 func (s *Server) ReplaceGraphSchema(ctx context.Context, req *pb.ReplaceGraphSchemaRequest) (*pb.GraphSchema, error) {
-	log.Printf("[server.ReplaceGraphSchema] Replacing graph schema")
+	log.Printf("[server.ReplaceGraphSchema] Received request to replace the graph schema")
 
 	schema := graphSchemaFromReplaceRequest(req)
 	if violations := graphschema.Validate(&schema); len(violations) > 0 {
@@ -423,7 +423,7 @@ func (s *Server) ReplaceGraphSchema(ctx context.Context, req *pb.ReplaceGraphSch
 // PatchGraphSchema applies a patch to the latest graph schema (PATCH) and stores the result as a
 // new version, latest + 1. The patch is atomic: if anything in it is wrong, nothing is stored.
 func (s *Server) PatchGraphSchema(ctx context.Context, req *pb.PatchGraphSchemaRequest) (*pb.GraphSchema, error) {
-	log.Printf("[server.PatchGraphSchema] Patching graph schema")
+	log.Printf("[server.PatchGraphSchema] Received request to patch the graph schema")
 
 	latest, err := s.mongoRepo.ReadLatestGraphSchema(ctx)
 	if errors.Is(err, mongorepository.ErrGraphSchemaNotFound) {
