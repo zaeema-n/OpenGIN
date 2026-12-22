@@ -697,10 +697,16 @@ func graphSchemaFromReplaceRequest(req *pb.ReplaceGraphSchemaRequest) graphschem
 }
 
 // graphSchemaPatchFromRequest converts a PatchGraphSchemaRequest into a graphschema.Patch. A
-// missing add or remove section is treated as empty.
+// missing add or remove section is treated as empty. An unset description stays nil (leave it
+// unchanged), while a set one, even "", is copied (replace or clear it).
 func graphSchemaPatchFromRequest(req *pb.PatchGraphSchemaRequest) graphschema.Patch {
+	var description *string
+	if req.Description != nil {
+		value := req.GetDescription()
+		description = &value
+	}
 	return graphschema.Patch{
-		Description: req.GetDescription(),
+		Description: description,
 		Add: graphschema.PatchAdditions{
 			KindDefs:         kindDefsFromProto(req.GetAdd().GetKindDefs()),
 			RelationshipDefs: relationshipDefsFromProto(req.GetAdd().GetRelationshipDefs()),

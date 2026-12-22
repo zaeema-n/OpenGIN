@@ -149,7 +149,7 @@ func TestGraphSchemaFromReplaceRequestCopiesSlices(t *testing.T) {
 
 func TestGraphSchemaPatchFromRequest(t *testing.T) {
 	req := &pb.PatchGraphSchemaRequest{
-		Description: "with local government",
+		Description: proto.String("with local government"),
 		Add: &pb.GraphSchemaAdditions{
 			KindDefs: []*pb.GraphSchemaKindDef{{Major: "Region", Minors: []string{"country-level-3+lk-local-government"}}},
 			RelationshipDefs: []*pb.GraphSchemaRelationshipDef{{
@@ -174,7 +174,7 @@ func TestGraphSchemaPatchFromRequest(t *testing.T) {
 	}
 
 	assert.Equal(t, graphschema.Patch{
-		Description: "with local government",
+		Description: proto.String("with local government"),
 		Add: graphschema.PatchAdditions{
 			KindDefs: []graphschema.KindDef{{Major: "Region", Minors: []string{"country-level-3+lk-local-government"}}},
 			RelationshipDefs: []graphschema.RelationshipDef{{
@@ -198,9 +198,9 @@ func TestGraphSchemaPatchFromRequest(t *testing.T) {
 
 // A patch with only a description has no add or remove section; both convert to empty lists.
 func TestGraphSchemaPatchFromRequestWithoutSections(t *testing.T) {
-	patch := graphSchemaPatchFromRequest(&pb.PatchGraphSchemaRequest{Description: "new description"})
+	patch := graphSchemaPatchFromRequest(&pb.PatchGraphSchemaRequest{Description: proto.String("new description")})
 
-	assert.Equal(t, "new description", patch.Description)
+	assert.Equal(t, proto.String("new description"), patch.Description)
 	assert.NotNil(t, patch.Add.KindDefs)
 	assert.Empty(t, patch.Add.KindDefs)
 	assert.NotNil(t, patch.Add.RelationshipDefs)
@@ -211,6 +211,20 @@ func TestGraphSchemaPatchFromRequestWithoutSections(t *testing.T) {
 	assert.Empty(t, patch.Remove.RelationshipDefs)
 	assert.NotNil(t, patch.Remove.Relationships)
 	assert.Empty(t, patch.Remove.Relationships)
+}
+
+// An unset description stays nil (leave unchanged); a set one, even "", is copied (replace or
+// clear), without sharing memory with the request.
+func TestGraphSchemaPatchFromRequestDescription(t *testing.T) {
+	assert.Nil(t, graphSchemaPatchFromRequest(&pb.PatchGraphSchemaRequest{}).Description)
+
+	cleared := graphSchemaPatchFromRequest(&pb.PatchGraphSchemaRequest{Description: proto.String("")})
+	assert.Equal(t, proto.String(""), cleared.Description)
+
+	req := &pb.PatchGraphSchemaRequest{Description: proto.String("new")}
+	patch := graphSchemaPatchFromRequest(req)
+	*patch.Description = "changed"
+	assert.Equal(t, "new", req.GetDescription())
 }
 
 func TestGraphSchemaVersionToProto(t *testing.T) {
@@ -352,7 +366,7 @@ func TestReadGraphSchemaWhenNoneRegistered(t *testing.T) {
 func TestPatchGraphSchemaWhenNoneRegistered(t *testing.T) {
 	server, _ := newGraphSchemaTestServer(t)
 
-	response, err := server.PatchGraphSchema(context.Background(), &pb.PatchGraphSchemaRequest{Description: "x"})
+	response, err := server.PatchGraphSchema(context.Background(), &pb.PatchGraphSchemaRequest{Description: proto.String("x")})
 	assert.Nil(t, response)
 	assert.Equal(t, codes.FailedPrecondition, status.Code(err), "got %v", err)
 }
@@ -418,7 +432,7 @@ func TestPatchGraphSchemaStoresNewVersion(t *testing.T) {
 	}
 
 	patched, err := server.PatchGraphSchema(ctx, &pb.PatchGraphSchemaRequest{
-		Description: "with researchers",
+		Description: proto.String("with researchers"),
 		Add: &pb.GraphSchemaAdditions{
 			KindDefs: []*pb.GraphSchemaKindDef{{Major: "Person", Minors: []string{"Researcher"}}},
 		},
@@ -446,6 +460,35 @@ func TestPatchGraphSchemaStoresNewVersion(t *testing.T) {
 	}
 }
 
+// Omitting the description leaves it unchanged; sending "" clears it.
+func TestPatchGraphSchemaDescription(t *testing.T) {
+	server, _ := newGraphSchemaTestServer(t)
+	ctx := context.Background()
+	if _, err := server.ReplaceGraphSchema(ctx, replaceRequestFromFixture(t, "lk_regions_government.json")); !assert.NoError(t, err) {
+		return
+	}
+
+	unchanged, err := server.PatchGraphSchema(ctx, &pb.PatchGraphSchemaRequest{
+		Add: &pb.GraphSchemaAdditions{KindDefs: []*pb.GraphSchemaKindDef{{Major: "Person", Minors: []string{"Researcher"}}}},
+	})
+	if assert.NoError(t, err) {
+		assert.Equal(t, int32(2), unchanged.Version)
+		assert.Equal(t, "Sri Lanka regions and central government", unchanged.Description)
+	}
+
+	cleared, err := server.PatchGraphSchema(ctx, &pb.PatchGraphSchemaRequest{Description: proto.String("")})
+	if assert.NoError(t, err) {
+		assert.Equal(t, int32(3), cleared.Version)
+		assert.Equal(t, "", cleared.Description)
+	}
+
+	read, err := server.ReadGraphSchema(ctx, &pb.ReadGraphSchemaRequest{})
+	if assert.NoError(t, err) {
+		assert.Equal(t, int32(3), read.Version)
+		assert.Equal(t, "", read.Description)
+	}
+}
+
 func TestPatchGraphSchemaRejectsInvalidPatch(t *testing.T) {
 	server, _ := newGraphSchemaTestServer(t)
 	ctx := context.Background()
@@ -455,7 +498,7 @@ func TestPatchGraphSchemaRejectsInvalidPatch(t *testing.T) {
 	}
 
 	response, err := server.PatchGraphSchema(ctx, &pb.PatchGraphSchemaRequest{
-		Description: "should not be stored",
+		Description: proto.String("should not be stored"),
 		Remove:      &pb.GraphSchemaRemovals{Relationships: []string{"NOT_A_RELATIONSHIP"}},
 	})
 	assert.Nil(t, response)

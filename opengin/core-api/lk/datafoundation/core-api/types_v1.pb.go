@@ -1143,9 +1143,9 @@ func (*ReadGraphSchemaRequest) Descriptor() ([]byte, []int) {
 // PatchGraphSchemaRequest applies an atomic set of changes to the latest schema (PATCH).
 type PatchGraphSchemaRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// A non-empty description replaces the schema's description; an empty one leaves it unchanged
-	// (clear it with ReplaceGraphSchema).
-	Description   string                `protobuf:"bytes,1,opt,name=description,proto3" json:"description,omitempty"`
+	// When set, replaces the schema's description; an empty string clears it. When not set, the
+	// description is left unchanged.
+	Description   *string               `protobuf:"bytes,1,opt,name=description,proto3,oneof" json:"description,omitempty"`
 	Add           *GraphSchemaAdditions `protobuf:"bytes,2,opt,name=add,proto3" json:"add,omitempty"`
 	Remove        *GraphSchemaRemovals  `protobuf:"bytes,3,opt,name=remove,proto3" json:"remove,omitempty"`
 	Source        string                `protobuf:"bytes,4,opt,name=source,proto3" json:"source,omitempty"` // The raw request body, stored for audit
@@ -1184,8 +1184,8 @@ func (*PatchGraphSchemaRequest) Descriptor() ([]byte, []int) {
 }
 
 func (x *PatchGraphSchemaRequest) GetDescription() string {
-	if x != nil {
-		return x.Description
+	if x != nil && x.Description != nil {
+		return *x.Description
 	}
 	return ""
 }
@@ -1299,12 +1299,13 @@ const file_types_v1_proto_rawDesc = "" +
 	"\bkindDefs\x18\x01 \x03(\v2\x18.core.GraphSchemaKindDefR\bkindDefs\x12L\n" +
 	"\x10relationshipDefs\x18\x02 \x03(\v2 .core.GraphSchemaRelationshipDefR\x10relationshipDefs\x12$\n" +
 	"\rrelationships\x18\x03 \x03(\tR\rrelationships\"\x18\n" +
-	"\x16ReadGraphSchemaRequest\"\xb4\x01\n" +
-	"\x17PatchGraphSchemaRequest\x12 \n" +
-	"\vdescription\x18\x01 \x01(\tR\vdescription\x12,\n" +
+	"\x16ReadGraphSchemaRequest\"\xc9\x01\n" +
+	"\x17PatchGraphSchemaRequest\x12%\n" +
+	"\vdescription\x18\x01 \x01(\tH\x00R\vdescription\x88\x01\x01\x12,\n" +
 	"\x03add\x18\x02 \x01(\v2\x1a.core.GraphSchemaAdditionsR\x03add\x121\n" +
 	"\x06remove\x18\x03 \x01(\v2\x19.core.GraphSchemaRemovalsR\x06remove\x12\x16\n" +
-	"\x06source\x18\x04 \x01(\tR\x06source*x\n" +
+	"\x06source\x18\x04 \x01(\tR\x06sourceB\x0e\n" +
+	"\f_description*x\n" +
 	"\x11GraphSchemaChange\x12#\n" +
 	"\x1fGRAPH_SCHEMA_CHANGE_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bGRAPH_SCHEMA_CHANGE_REPLACE\x10\x01\x12\x1d\n" +
@@ -1416,6 +1417,7 @@ func file_types_v1_proto_init() {
 	if File_types_v1_proto != nil {
 		return
 	}
+	file_types_v1_proto_msgTypes[18].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

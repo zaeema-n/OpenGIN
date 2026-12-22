@@ -47,9 +47,21 @@ func TestApplyPatches(t *testing.T) {
 			},
 		},
 		"description replaces the schema description": {
-			patch: Patch{Description: "Updated"},
+			patch: Patch{Description: ptr("Updated")},
 			check: func(t *testing.T, result *Schema) {
 				assert.Equal(t, "Updated", result.Description)
+			},
+		},
+		"empty description clears the schema description": {
+			patch: Patch{Description: ptr("")},
+			check: func(t *testing.T, result *Schema) {
+				assert.Equal(t, "", result.Description)
+			},
+		},
+		"no description leaves the schema description unchanged": {
+			patch: Patch{Add: PatchAdditions{KindDefs: []KindDef{{Major: "Person", Minors: []string{"Researcher"}}}}},
+			check: func(t *testing.T, result *Schema) {
+				assert.Equal(t, "Sri Lanka regions and central government", result.Description)
 			},
 		},
 		"minors are merged into an existing Major": {
@@ -193,7 +205,7 @@ func TestApplyPatches(t *testing.T) {
 		},
 		"plan example: removals and additions in one patch": {
 			patch: Patch{
-				Description: "Drop local government; add a second province pair",
+				Description: ptr("Drop local government; add a second province pair"),
 				Add: PatchAdditions{
 					KindDefs: []KindDef{{Major: "Region", Minors: []string{"country-level-1+lk-western-province-special"}}},
 					RelationshipDefs: []RelationshipDef{{Name: "AS_PROVINCE", Endpoints: []Endpoint{
@@ -553,7 +565,7 @@ func TestApplyNilInputs(t *testing.T) {
 func TestApplyDoesNotModifyBase(t *testing.T) {
 	patches := map[string]Patch{
 		"successful patch": {
-			Description: "changed",
+			Description: ptr("changed"),
 			Add: PatchAdditions{
 				KindDefs:         []KindDef{{Major: "Region", Minors: []string{"new-minor"}}},
 				RelationshipDefs: []RelationshipDef{{Name: "LOCATED_IN", Endpoints: []Endpoint{{From: "Organization/Minister", To: "Region/country"}}}},
@@ -617,7 +629,7 @@ func TestParsePatch(t *testing.T) {
 	if !assert.NoError(t, err) {
 		return
 	}
-	assert.Equal(t, "Drop local government", patch.Description)
+	assert.Equal(t, ptr("Drop local government"), patch.Description)
 	assert.Len(t, patch.Add.KindDefs, 1)
 	assert.Len(t, patch.Add.RelationshipDefs, 1)
 	assert.Equal(t, []KindDef{{Major: "Region", Minors: []string{"country-level-3+lk-local-government"}}}, patch.Remove.KindDefs)
@@ -625,6 +637,27 @@ func TestParsePatch(t *testing.T) {
 		{Name: "LOCATED_IN", Endpoints: []Endpoint{{From: "Organization/Government", To: "Region/country"}}},
 	}, patch.Remove.RelationshipDefs)
 	assert.Equal(t, []string{"AS_LOCAL_GOVERNMENT"}, patch.Remove.Relationships)
+}
+
+// A missing or null description is nil (leave unchanged); "" is set (clear it).
+func TestParsePatchDescription(t *testing.T) {
+	tests := map[string]struct {
+		body string
+		want *string
+	}{
+		"missing":      {body: `{}`, want: nil},
+		"null":         {body: `{"description": null}`, want: nil},
+		"empty string": {body: `{"description": ""}`, want: ptr("")},
+		"text":         {body: `{"description": "New"}`, want: ptr("New")},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			patch, err := ParsePatch([]byte(tc.body))
+			if assert.NoError(t, err) {
+				assert.Equal(t, tc.want, patch.Description)
+			}
+		})
+	}
 }
 
 func TestParsePatchRejectsMalformedInput(t *testing.T) {

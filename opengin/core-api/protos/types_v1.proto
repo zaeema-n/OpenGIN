@@ -168,9 +168,9 @@ message ReadGraphSchemaRequest {}
 
 // PatchGraphSchemaRequest applies an atomic set of changes to the latest schema (PATCH).
 message PatchGraphSchemaRequest {
-    // A non-empty description replaces the schema's description; an empty one leaves it unchanged
-    // (clear it with ReplaceGraphSchema).
-    string description = 1;
+    // When set, replaces the schema's description; an empty string clears it. When not set, the
+    // description is left unchanged.
+    optional string description = 1;
     GraphSchemaAdditions add = 2;
     GraphSchemaRemovals remove = 3;
     string source = 4; // The raw request body, stored for audit

@@ -16,9 +16,9 @@ import (
 // block can be moved between add and remove, or copied from a schema. Removal has one extra
 // list, Relationships, for removing a whole relationship by name without listing its pairs.
 type Patch struct {
-	// Description, when non-empty, replaces the schema's description. An empty value leaves the
-	// description unchanged; to clear it, replace the whole schema (PUT) instead.
-	Description string         `json:"description,omitempty"`
+	// Description, when set, replaces the schema's description; an empty string clears it. When
+	// nil (omitted or null in JSON), the description is left unchanged.
+	Description *string        `json:"description,omitempty"`
 	Add         PatchAdditions `json:"add"`
 	Remove      PatchRemovals  `json:"remove"`
 }
@@ -76,8 +76,8 @@ func Apply(base *Schema, patch *Patch) (*Schema, []Violation) {
 	p.checkDroppedMajors()
 	p.checkEmptiedRelationships()
 
-	if patch.Description != "" {
-		p.schema.Description = patch.Description
+	if patch.Description != nil {
+		p.schema.Description = *patch.Description
 	}
 
 	violations := append(p.violations, Validate(p.schema)...)
