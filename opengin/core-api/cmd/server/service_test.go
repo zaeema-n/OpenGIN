@@ -74,7 +74,6 @@ func TestGraphSchemaFromReplaceRequest(t *testing.T) {
 				{From: &pb.Kind{Major: "Region", Minor: "country-level-1+lk-province"}, To: &pb.Kind{Major: "Region", Minor: "country"}},
 			},
 		}},
-		Source: `{"ignored": "source is stored, not converted"}`,
 	}
 
 	assert.Equal(t, graphschema.Schema{
@@ -233,7 +232,6 @@ func TestGraphSchemaVersionToProto(t *testing.T) {
 	response := graphSchemaVersionToProto(&mongorepository.GraphSchemaVersion{
 		Version: 3,
 		Change:  mongorepository.GraphSchemaChangePatch,
-		Source:  `{"description": "patched"}`,
 		Schema: graphschema.Schema{
 			Description: "patched",
 			KindDefs:    []graphschema.KindDef{{Major: "Region", Minors: []string{"country", "country-level-1+lk-province"}}},
@@ -248,7 +246,6 @@ func TestGraphSchemaVersionToProto(t *testing.T) {
 	expected := &pb.GraphSchema{
 		Version:     3,
 		Description: "patched",
-		Source:      `{"description": "patched"}`,
 		KindDefs:    []*pb.GraphSchemaKindDef{{Major: "Region", Minors: []string{"country", "country-level-1+lk-province"}}},
 		RelationshipDefs: []*pb.GraphSchemaRelationshipDef{{
 			Name: "AS_PROVINCE",
@@ -351,7 +348,6 @@ func replaceRequestFromFixture(t *testing.T, name string) *pb.ReplaceGraphSchema
 		Description:      asProto.Description,
 		KindDefs:         asProto.KindDefs,
 		RelationshipDefs: asProto.RelationshipDefs,
-		Source:           `{"fixture": "` + name + `"}`,
 	}
 }
 
@@ -382,7 +378,6 @@ func TestReplaceGraphSchemaCreatesAndReplaces(t *testing.T) {
 	}
 	assert.Equal(t, int32(1), first.Version)
 	assert.Equal(t, pb.GraphSchemaChange_GRAPH_SCHEMA_CHANGE_REPLACE, first.Change)
-	assert.Equal(t, req.Source, first.Source)
 	assert.Equal(t, req.Description, first.Description)
 	assert.True(t, proto.Equal(&pb.GraphSchema{KindDefs: req.KindDefs, RelationshipDefs: req.RelationshipDefs},
 		&pb.GraphSchema{KindDefs: first.KindDefs, RelationshipDefs: first.RelationshipDefs}))
@@ -436,14 +431,12 @@ func TestPatchGraphSchemaStoresNewVersion(t *testing.T) {
 		Add: &pb.GraphSchemaAdditions{
 			KindDefs: []*pb.GraphSchemaKindDef{{Major: "Person", Minors: []string{"Researcher"}}},
 		},
-		Source: `{"add": "..."}`,
 	})
 	if !assert.NoError(t, err) {
 		return
 	}
 	assert.Equal(t, int32(2), patched.Version)
 	assert.Equal(t, pb.GraphSchemaChange_GRAPH_SCHEMA_CHANGE_PATCH, patched.Change)
-	assert.Equal(t, `{"add": "..."}`, patched.Source)
 	assert.Equal(t, "with researchers", patched.Description)
 
 	var personMinors []string

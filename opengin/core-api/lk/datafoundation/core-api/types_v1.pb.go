@@ -824,7 +824,6 @@ type GraphSchema struct {
 	state            protoimpl.MessageState        `protogen:"open.v1"`
 	Version          int32                         `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"` // Starts at 1 and increases by 1 with every change
 	Description      string                        `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
-	Source           string                        `protobuf:"bytes,3,opt,name=source,proto3" json:"source,omitempty"` // What the client sent: the schema document (replace) or the patch body (patch)
 	KindDefs         []*GraphSchemaKindDef         `protobuf:"bytes,4,rep,name=kindDefs,proto3" json:"kindDefs,omitempty"`
 	RelationshipDefs []*GraphSchemaRelationshipDef `protobuf:"bytes,5,rep,name=relationshipDefs,proto3" json:"relationshipDefs,omitempty"`
 	Change           GraphSchemaChange             `protobuf:"varint,6,opt,name=change,proto3,enum=core.GraphSchemaChange" json:"change,omitempty"`
@@ -877,13 +876,6 @@ func (x *GraphSchema) GetDescription() string {
 	return ""
 }
 
-func (x *GraphSchema) GetSource() string {
-	if x != nil {
-		return x.Source
-	}
-	return ""
-}
-
 func (x *GraphSchema) GetKindDefs() []*GraphSchemaKindDef {
 	if x != nil {
 		return x.KindDefs
@@ -919,7 +911,6 @@ type ReplaceGraphSchemaRequest struct {
 	Description      string                        `protobuf:"bytes,1,opt,name=description,proto3" json:"description,omitempty"`
 	KindDefs         []*GraphSchemaKindDef         `protobuf:"bytes,2,rep,name=kindDefs,proto3" json:"kindDefs,omitempty"`
 	RelationshipDefs []*GraphSchemaRelationshipDef `protobuf:"bytes,3,rep,name=relationshipDefs,proto3" json:"relationshipDefs,omitempty"`
-	Source           string                        `protobuf:"bytes,4,opt,name=source,proto3" json:"source,omitempty"` // The raw request body, stored for audit
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -973,13 +964,6 @@ func (x *ReplaceGraphSchemaRequest) GetRelationshipDefs() []*GraphSchemaRelation
 		return x.RelationshipDefs
 	}
 	return nil
-}
-
-func (x *ReplaceGraphSchemaRequest) GetSource() string {
-	if x != nil {
-		return x.Source
-	}
-	return ""
 }
 
 // GraphSchemaAdditions is what a patch adds. Existing Majors and relationship names are merged into.
@@ -1148,7 +1132,6 @@ type PatchGraphSchemaRequest struct {
 	Description   *string               `protobuf:"bytes,1,opt,name=description,proto3,oneof" json:"description,omitempty"`
 	Add           *GraphSchemaAdditions `protobuf:"bytes,2,opt,name=add,proto3" json:"add,omitempty"`
 	Remove        *GraphSchemaRemovals  `protobuf:"bytes,3,opt,name=remove,proto3" json:"remove,omitempty"`
-	Source        string                `protobuf:"bytes,4,opt,name=source,proto3" json:"source,omitempty"` // The raw request body, stored for audit
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1202,13 +1185,6 @@ func (x *PatchGraphSchemaRequest) GetRemove() *GraphSchemaRemovals {
 		return x.Remove
 	}
 	return nil
-}
-
-func (x *PatchGraphSchemaRequest) GetSource() string {
-	if x != nil {
-		return x.Source
-	}
-	return ""
 }
 
 var File_types_v1_proto protoreflect.FileDescriptor
@@ -1278,20 +1254,18 @@ const file_types_v1_proto_rawDesc = "" +
 	".core.KindR\x02to\"i\n" +
 	"\x1aGraphSchemaRelationshipDef\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x127\n" +
-	"\tendpoints\x18\x02 \x03(\v2\x19.core.GraphSchemaEndpointR\tendpoints\"\xb4\x02\n" +
+	"\tendpoints\x18\x02 \x03(\v2\x19.core.GraphSchemaEndpointR\tendpoints\"\x9c\x02\n" +
 	"\vGraphSchema\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\x05R\aversion\x12 \n" +
-	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x16\n" +
-	"\x06source\x18\x03 \x01(\tR\x06source\x124\n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\x124\n" +
 	"\bkindDefs\x18\x04 \x03(\v2\x18.core.GraphSchemaKindDefR\bkindDefs\x12L\n" +
 	"\x10relationshipDefs\x18\x05 \x03(\v2 .core.GraphSchemaRelationshipDefR\x10relationshipDefs\x12/\n" +
 	"\x06change\x18\x06 \x01(\x0e2\x17.core.GraphSchemaChangeR\x06change\x12\x1c\n" +
-	"\tcreatedAt\x18\a \x01(\tR\tcreatedAt\"\xd9\x01\n" +
+	"\tcreatedAt\x18\a \x01(\tR\tcreatedAt\"\xc1\x01\n" +
 	"\x19ReplaceGraphSchemaRequest\x12 \n" +
 	"\vdescription\x18\x01 \x01(\tR\vdescription\x124\n" +
 	"\bkindDefs\x18\x02 \x03(\v2\x18.core.GraphSchemaKindDefR\bkindDefs\x12L\n" +
-	"\x10relationshipDefs\x18\x03 \x03(\v2 .core.GraphSchemaRelationshipDefR\x10relationshipDefs\x12\x16\n" +
-	"\x06source\x18\x04 \x01(\tR\x06source\"\x9a\x01\n" +
+	"\x10relationshipDefs\x18\x03 \x03(\v2 .core.GraphSchemaRelationshipDefR\x10relationshipDefs\"\x9a\x01\n" +
 	"\x14GraphSchemaAdditions\x124\n" +
 	"\bkindDefs\x18\x01 \x03(\v2\x18.core.GraphSchemaKindDefR\bkindDefs\x12L\n" +
 	"\x10relationshipDefs\x18\x02 \x03(\v2 .core.GraphSchemaRelationshipDefR\x10relationshipDefs\"\xbf\x01\n" +
@@ -1299,12 +1273,11 @@ const file_types_v1_proto_rawDesc = "" +
 	"\bkindDefs\x18\x01 \x03(\v2\x18.core.GraphSchemaKindDefR\bkindDefs\x12L\n" +
 	"\x10relationshipDefs\x18\x02 \x03(\v2 .core.GraphSchemaRelationshipDefR\x10relationshipDefs\x12$\n" +
 	"\rrelationships\x18\x03 \x03(\tR\rrelationships\"\x18\n" +
-	"\x16ReadGraphSchemaRequest\"\xc9\x01\n" +
+	"\x16ReadGraphSchemaRequest\"\xb1\x01\n" +
 	"\x17PatchGraphSchemaRequest\x12%\n" +
 	"\vdescription\x18\x01 \x01(\tH\x00R\vdescription\x88\x01\x01\x12,\n" +
 	"\x03add\x18\x02 \x01(\v2\x1a.core.GraphSchemaAdditionsR\x03add\x121\n" +
-	"\x06remove\x18\x03 \x01(\v2\x19.core.GraphSchemaRemovalsR\x06remove\x12\x16\n" +
-	"\x06source\x18\x04 \x01(\tR\x06sourceB\x0e\n" +
+	"\x06remove\x18\x03 \x01(\v2\x19.core.GraphSchemaRemovalsR\x06removeB\x0e\n" +
 	"\f_description*x\n" +
 	"\x11GraphSchemaChange\x12#\n" +
 	"\x1fGRAPH_SCHEMA_CHANGE_UNSPECIFIED\x10\x00\x12\x1f\n" +

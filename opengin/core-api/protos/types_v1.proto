@@ -127,7 +127,6 @@ enum GraphSchemaChange {
 message GraphSchema {
     int32 version = 1; // Starts at 1 and increases by 1 with every change
     string description = 2;
-    string source = 3; // What the client sent: the schema document (replace) or the patch body (patch)
     repeated GraphSchemaKindDef kindDefs = 4;
     repeated GraphSchemaRelationshipDef relationshipDefs = 5;
     GraphSchemaChange change = 6;
@@ -140,7 +139,6 @@ message ReplaceGraphSchemaRequest {
     string description = 1;
     repeated GraphSchemaKindDef kindDefs = 2;
     repeated GraphSchemaRelationshipDef relationshipDefs = 3;
-    string source = 4; // The raw request body, stored for audit
 }
 
 // GraphSchemaAdditions is what a patch adds. Existing Majors and relationship names are merged into.
@@ -173,5 +171,4 @@ message PatchGraphSchemaRequest {
     optional string description = 1;
     GraphSchemaAdditions add = 2;
     GraphSchemaRemovals remove = 3;
-    string source = 4; // The raw request body, stored for audit
 }

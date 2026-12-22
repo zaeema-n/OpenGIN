@@ -70,7 +70,6 @@ func TestInsertAndReadLatestGraphSchema(t *testing.T) {
 	err := repo.InsertGraphSchema(testCtx, &GraphSchemaVersion{
 		Version: 1,
 		Change:  GraphSchemaChangeReplace,
-		Source:  `{"kindDefs": "..."}`,
 		Schema:  schema,
 	})
 	if !assert.NoError(t, err) {
@@ -83,7 +82,6 @@ func TestInsertAndReadLatestGraphSchema(t *testing.T) {
 	}
 	assert.Equal(t, 1, latest.Version)
 	assert.Equal(t, GraphSchemaChangeReplace, latest.Change)
-	assert.Equal(t, `{"kindDefs": "..."}`, latest.Source)
 	// The whole schema survives the round trip, including relationships with several pairs.
 	assert.Equal(t, schema, latest.Schema)
 	assert.Len(t, latest.Schema.AllowedPairs("LOCATED_IN"), 2)
@@ -121,7 +119,7 @@ func TestReadLatestGraphSchemaReturnsHighestVersionAndKeepsHistory(t *testing.T)
 		Version: 1, Change: GraphSchemaChangeReplace, Schema: first,
 	}))
 	assert.NoError(t, repo.InsertGraphSchema(testCtx, &GraphSchemaVersion{
-		Version: 2, Change: GraphSchemaChangePatch, Source: `{"description": "second"}`, Schema: second,
+		Version: 2, Change: GraphSchemaChangePatch, Schema: second,
 	}))
 
 	latest, err := repo.ReadLatestGraphSchema(testCtx)

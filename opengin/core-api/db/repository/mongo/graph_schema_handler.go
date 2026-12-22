@@ -43,8 +43,6 @@ type GraphSchemaVersion struct {
 	Version int `bson:"_id"`
 	// Change is GraphSchemaChangeReplace or GraphSchemaChangePatch.
 	Change string `bson:"change"`
-	// Source is what the client sent: the full schema document, or the patch body.
-	Source string `bson:"source"`
 	// Schema is the complete schema as of this version, stored as nested fields.
 	Schema    graphschema.Schema `bson:"schema"`
 	CreatedAt time.Time          `bson:"createdAt"`

@@ -416,7 +416,6 @@ func (s *Server) ReplaceGraphSchema(ctx context.Context, req *pb.ReplaceGraphSch
 	return s.insertGraphSchemaVersion(ctx, "ReplaceGraphSchema", &mongorepository.GraphSchemaVersion{
 		Version: latestVersion + 1,
 		Change:  mongorepository.GraphSchemaChangeReplace,
-		Source:  req.GetSource(),
 		Schema:  schema,
 	})
 }
@@ -446,7 +445,6 @@ func (s *Server) PatchGraphSchema(ctx context.Context, req *pb.PatchGraphSchemaR
 	return s.insertGraphSchemaVersion(ctx, "PatchGraphSchema", &mongorepository.GraphSchemaVersion{
 		Version: latest.Version + 1,
 		Change:  mongorepository.GraphSchemaChangePatch,
-		Source:  req.GetSource(),
 		Schema:  *patched,
 	})
 }
@@ -725,7 +723,6 @@ func graphSchemaVersionToProto(version *mongorepository.GraphSchemaVersion) *pb.
 	return &pb.GraphSchema{
 		Version:          int32(version.Version),
 		Description:      version.Schema.Description,
-		Source:           version.Source,
 		KindDefs:         kindDefsToProto(version.Schema.KindDefs),
 		RelationshipDefs: relationshipDefsToProto(version.Schema.RelationshipDefs),
 		Change:           graphSchemaChangeToProto(version.Change),
