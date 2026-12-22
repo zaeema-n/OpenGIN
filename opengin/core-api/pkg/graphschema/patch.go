@@ -47,9 +47,10 @@ type PatchRemovals struct {
 // never modified.
 //
 // Removals are applied first (endpoint pairs, then whole relationships, then kinds), followed by
-// additions, and the result is checked with Validate. Rules that a later step of the same patch
-// can satisfy (a relationship's last pair, or a Major used through "Major/*" losing its last
-// minor) are checked after the additions, so a patch can replace them in one go.
+// additions, and the result is checked with Validate. Whether a removal leaves something an
+// endpoint still needs (a removed minor's kind, a Major used through "Major/*" losing its last
+// minor, or a relationship's last pair) is checked after the additions, so a patch can replace
+// them in one go.
 //
 // If anything is wrong, Apply returns a nil schema and every violation found: patch violations
 // have paths into the patch (e.g. "remove.kindDefs[0].minors[1]"), and violations from Validate have paths
@@ -73,6 +74,7 @@ func Apply(base *Schema, patch *Patch) (*Schema, []Violation) {
 	p.removeKinds(patch.Remove.KindDefs)
 	p.addKindDefs(patch.Add.KindDefs)
 	p.addRelationshipDefs(patch.Add.RelationshipDefs)
+	p.checkRemovedKinds()
 	p.checkDroppedMajors()
 	p.checkEmptiedRelationships()
 
@@ -97,8 +99,17 @@ type patcher struct {
 	// emptiedBy records each relationship whose endpoint pairs were all removed, keyed by name,
 	// with the removal of its last pair.
 	emptiedBy map[string]removal
+	// removedKinds records each concrete (non-"*") minor removed, in patch order.
+	removedKinds []removedKind
 	// droppedMajors records each Major whose last minor was removed, keyed by Major name.
 	droppedMajors map[string]droppedMajor
+}
+
+// removedKind is a concrete minor that a patch removed.
+type removedKind struct {
+	removal
+	major string
+	minor string
 }
 
 // removal is one removed pair or minor whose effect is only judged after additions.
@@ -182,8 +193,8 @@ func (p *patcher) removeRelationships(names []string) {
 	}
 }
 
-// removeKinds removes the listed minors that no remaining endpoint references exactly. A kind
-// that is still used is kept, so the only violation reported for it is the one that says why.
+// removeKinds removes the listed minors. Whether an endpoint still needs one is checked after
+// additions (checkRemovedKinds and checkDroppedMajors).
 func (p *patcher) removeKinds(kindDefs []KindDef) {
 	for k, toRemove := range kindDefs {
 		path := fmt.Sprintf("remove.kindDefs[%d]", k)
@@ -214,22 +225,19 @@ func (p *patcher) removeKinds(kindDefs []KindDef) {
 				continue
 			}
 
-			// An exact reference can't be satisfied by anything added later, so it is checked now.
-			// This doesn't apply when removing the "*" minor: its reference, "Major/*", is a
-			// wildcard that needs only the Major, not the "*" minor. Wildcard references are checked
-			// in checkDroppedMajors after additions, and references that only the "*" minor allowed
-			// (e.g. "Person/Anything") are checked by Validate on the result.
-			if minor != AnyMinor {
-				if user, found := p.findEndpointUsing(ref); found {
-					p.addViolation(minorPath,
-						"kind %s is still used by %s; remove that pair or relationship in the same patch", ref, user)
-					continue
-				}
-			}
-
 			kindDef := &p.schema.KindDefs[i]
 			kindDef.Minors = append(kindDef.Minors[:index], kindDef.Minors[index+1:]...)
 			p.removals++
+			// Whether a removed concrete minor is still needed by an endpoint is judged after
+			// additions (checkRemovedKinds): a "*" on the Major, or an addition in the same patch,
+			// can keep its kind declared. The "*" minor itself is not recorded: its reference,
+			// "Major/*", is a wildcard that needs only the Major (checkDroppedMajors), and
+			// references that only "*" allowed (e.g. "Person/Anything") are checked by Validate.
+			if minor != AnyMinor {
+				p.removedKinds = append(p.removedKinds, removedKind{
+					removal: removal{order: p.removals, path: minorPath}, major: major, minor: minor,
+				})
+			}
 			if len(kindDef.Minors) == 0 {
 				p.schema.KindDefs = append(p.schema.KindDefs[:i], p.schema.KindDefs[i+1:]...)
 				p.droppedMajors[major] = droppedMajor{removal: removal{order: p.removals, path: minorPath}, ref: ref}
@@ -298,6 +306,41 @@ func (p *patcher) addRelationshipDefs(relationshipDefs []RelationshipDef) {
 			existing.Endpoints = append(existing.Endpoints, endpoint)
 		}
 	}
+}
+
+// checkRemovedKinds reports removed minors whose exact kind reference ("Organization/Minister")
+// an endpoint still uses, unless the result still declares that kind: the minor was added back,
+// or the Major lists "*". The minor is put back in the result so Validate does not report the
+// endpoint a second time.
+func (p *patcher) checkRemovedKinds() {
+	for _, removed := range p.removedKinds {
+		if p.kindDeclared(removed.major, removed.minor) {
+			continue
+		}
+		ref := FormatKindRef(removed.major, removed.minor)
+		user, found := p.findEndpointUsing(ref)
+		if !found {
+			continue
+		}
+		p.addViolation(removed.path,
+			"kind %s is still used by %s; remove that pair or relationship in the same patch", ref, user)
+
+		if i := p.findKindDef(removed.major); i >= 0 {
+			p.schema.KindDefs[i].Minors = append(p.schema.KindDefs[i].Minors, removed.minor)
+		} else {
+			p.schema.KindDefs = append(p.schema.KindDefs, KindDef{Major: removed.major, Minors: []string{removed.minor}})
+		}
+	}
+}
+
+// kindDeclared reports whether the schema declares major/minor: the Major lists the minor or "*".
+func (p *patcher) kindDeclared(major string, minor string) bool {
+	i := p.findKindDef(major)
+	if i < 0 {
+		return false
+	}
+	minors := p.schema.KindDefs[i].Minors
+	return slices.Contains(minors, minor) || slices.Contains(minors, AnyMinor)
 }
 
 // checkDroppedMajors reports Majors that the patch removed (by removing their last minor) while

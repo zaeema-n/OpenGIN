@@ -548,6 +548,79 @@ func TestApplyRemovingWildcardMinor(t *testing.T) {
 	})
 }
 
+// Removing a concrete minor that an endpoint uses exactly is allowed when the result still
+// declares that kind: the Major lists "*", or the same patch adds "*" or the minor back.
+func TestApplyRemovingMinorUsedExactly(t *testing.T) {
+	newBase := func(organizationMinors ...string) *Schema {
+		return &Schema{
+			KindDefs: []KindDef{
+				{Major: "Organization", Minors: organizationMinors},
+				{Major: "Region", Minors: []string{"country"}},
+			},
+			RelationshipDefs: []RelationshipDef{
+				{Name: "REPORTS_TO", Endpoints: []Endpoint{{From: "Organization/Minister", To: "Region/country"}}},
+			},
+		}
+	}
+	removeMinors := func(minors ...string) PatchRemovals {
+		return PatchRemovals{KindDefs: []KindDef{{Major: "Organization", Minors: minors}}}
+	}
+	addMinors := func(minors ...string) PatchAdditions {
+		return PatchAdditions{KindDefs: []KindDef{{Major: "Organization", Minors: minors}}}
+	}
+	reportsTo := []Endpoint{{From: "Organization/Minister", To: "Region/country"}}
+
+	t.Run("the Major still lists *", func(t *testing.T) {
+		result, violations := Apply(newBase("*", "Minister"), &Patch{Remove: removeMinors("Minister")})
+		if assert.Empty(t, violations) {
+			assert.Equal(t, []string{"*"}, findKindDef(result, "Organization").Minors)
+			assert.Equal(t, reportsTo, result.AllowedPairs("REPORTS_TO"))
+		}
+	})
+
+	t.Run("* is added in the same patch", func(t *testing.T) {
+		result, violations := Apply(newBase("Minister"), &Patch{Remove: removeMinors("Minister"), Add: addMinors("*")})
+		if assert.Empty(t, violations) {
+			assert.Equal(t, []string{"*"}, findKindDef(result, "Organization").Minors)
+			assert.Equal(t, reportsTo, result.AllowedPairs("REPORTS_TO"))
+		}
+	})
+
+	t.Run("the minor is added back in the same patch", func(t *testing.T) {
+		result, violations := Apply(newBase("Minister", "Department"), &Patch{
+			Remove: removeMinors("Minister"), Add: addMinors("Minister"),
+		})
+		if assert.Empty(t, violations) {
+			assert.Equal(t, []string{"Department", "Minister"}, findKindDef(result, "Organization").Minors)
+		}
+	})
+
+	// With both the minor and "*" removed, nothing allows the endpoint any more. It is reported
+	// once, at the removal of the minor, not again by Validate.
+	t.Run("the minor and * are both removed", func(t *testing.T) {
+		result, violations := Apply(newBase("*", "Minister"), &Patch{Remove: removeMinors("Minister", "*")})
+		assert.Nil(t, result)
+		if assert.Len(t, violations, 1, "got %v", violations) {
+			assert.Equal(t, "remove.kindDefs[0].minors[0]", violations[0].Path)
+			assert.Contains(t, violations[0].Message,
+				`kind Organization/Minister is still used by relationship "REPORTS_TO" pair Organization/Minister -> Region/country; remove that pair`)
+		}
+	})
+
+	t.Run("removing the pair in the same patch", func(t *testing.T) {
+		result, violations := Apply(newBase("Minister", "Department"), &Patch{
+			Remove: PatchRemovals{
+				KindDefs:      []KindDef{{Major: "Organization", Minors: []string{"Minister"}}},
+				Relationships: []string{"REPORTS_TO"},
+			},
+		})
+		if assert.Empty(t, violations) {
+			assert.Equal(t, []string{"Department"}, findKindDef(result, "Organization").Minors)
+			assert.Nil(t, result.AllowedPairs("REPORTS_TO"))
+		}
+	})
+}
+
 func TestApplyNilInputs(t *testing.T) {
 	result, violations := Apply(nil, &Patch{})
 	assert.Nil(t, result)
