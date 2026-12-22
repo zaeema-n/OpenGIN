@@ -243,7 +243,7 @@ func TestGraphSchemaVersionToProto(t *testing.T) {
 				To:   &pb.Kind{Major: "Region", Minor: "country-level-1+lk-province"},
 			}},
 		}},
-		Change: "patch",
+		Change: pb.GraphSchemaChange_GRAPH_SCHEMA_CHANGE_PATCH,
 		// Always reported in UTC.
 		CreatedAt: "2026-12-18T04:00:00Z",
 	}
@@ -262,6 +262,14 @@ func TestGraphSchemaVersionToProtoEmptyRelationships(t *testing.T) {
 
 	assert.NotNil(t, response.RelationshipDefs)
 	assert.Empty(t, response.RelationshipDefs)
+}
+
+// The stored change strings map to the enum; anything else is UNSPECIFIED.
+func TestGraphSchemaChangeToProto(t *testing.T) {
+	assert.Equal(t, pb.GraphSchemaChange_GRAPH_SCHEMA_CHANGE_REPLACE, graphSchemaChangeToProto(mongorepository.GraphSchemaChangeReplace))
+	assert.Equal(t, pb.GraphSchemaChange_GRAPH_SCHEMA_CHANGE_PATCH, graphSchemaChangeToProto(mongorepository.GraphSchemaChangePatch))
+	assert.Equal(t, pb.GraphSchemaChange_GRAPH_SCHEMA_CHANGE_UNSPECIFIED, graphSchemaChangeToProto(""))
+	assert.Equal(t, pb.GraphSchemaChange_GRAPH_SCHEMA_CHANGE_UNSPECIFIED, graphSchemaChangeToProto("edit"))
 }
 
 func TestGraphSchemaViolationsError(t *testing.T) {
@@ -359,7 +367,7 @@ func TestReplaceGraphSchemaCreatesAndReplaces(t *testing.T) {
 		return
 	}
 	assert.Equal(t, int32(1), first.Version)
-	assert.Equal(t, mongorepository.GraphSchemaChangeReplace, first.Change)
+	assert.Equal(t, pb.GraphSchemaChange_GRAPH_SCHEMA_CHANGE_REPLACE, first.Change)
 	assert.Equal(t, req.Source, first.Source)
 	assert.Equal(t, req.Description, first.Description)
 	assert.True(t, proto.Equal(&pb.GraphSchema{KindDefs: req.KindDefs, RelationshipDefs: req.RelationshipDefs},
@@ -377,7 +385,7 @@ func TestReplaceGraphSchemaCreatesAndReplaces(t *testing.T) {
 	second, err := server.ReplaceGraphSchema(ctx, replaceRequestFromFixture(t, "valid_wildcards.json"))
 	if assert.NoError(t, err) {
 		assert.Equal(t, int32(2), second.Version)
-		assert.Equal(t, mongorepository.GraphSchemaChangeReplace, second.Change)
+		assert.Equal(t, pb.GraphSchemaChange_GRAPH_SCHEMA_CHANGE_REPLACE, second.Change)
 	}
 	read, err = server.ReadGraphSchema(ctx, &pb.ReadGraphSchemaRequest{})
 	if assert.NoError(t, err) {
@@ -420,7 +428,7 @@ func TestPatchGraphSchemaStoresNewVersion(t *testing.T) {
 		return
 	}
 	assert.Equal(t, int32(2), patched.Version)
-	assert.Equal(t, mongorepository.GraphSchemaChangePatch, patched.Change)
+	assert.Equal(t, pb.GraphSchemaChange_GRAPH_SCHEMA_CHANGE_PATCH, patched.Change)
 	assert.Equal(t, `{"add": "..."}`, patched.Source)
 	assert.Equal(t, "with researchers", patched.Description)
 

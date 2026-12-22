@@ -116,6 +116,13 @@ message GraphSchemaRelationshipDef {
     repeated GraphSchemaEndpoint endpoints = 2;
 }
 
+// GraphSchemaChange is how a graph schema version was created.
+enum GraphSchemaChange {
+    GRAPH_SCHEMA_CHANGE_UNSPECIFIED = 0; // Not set; proto3 enums must start at 0
+    GRAPH_SCHEMA_CHANGE_REPLACE = 1;     // The whole schema was submitted (ReplaceGraphSchema)
+    GRAPH_SCHEMA_CHANGE_PATCH = 2;       // A patch was applied to the previous version (PatchGraphSchema)
+}
+
 // GraphSchema is one stored version of the graph schema: the complete schema plus version metadata.
 message GraphSchema {
     int32 version = 1; // Starts at 1 and increases by 1 with every change
@@ -123,7 +130,7 @@ message GraphSchema {
     string source = 3; // What the client sent: the schema document (replace) or the patch body (patch)
     repeated GraphSchemaKindDef kindDefs = 4;
     repeated GraphSchemaRelationshipDef relationshipDefs = 5;
-    string change = 6; // "replace" or "patch"
+    GraphSchemaChange change = 6;
     string createdAt = 7; // RFC 3339 timestamp
 }
 

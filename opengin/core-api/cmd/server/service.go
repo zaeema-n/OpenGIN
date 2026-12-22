@@ -722,8 +722,22 @@ func graphSchemaVersionToProto(version *mongorepository.GraphSchemaVersion) *pb.
 		Source:           version.Source,
 		KindDefs:         kindDefsToProto(version.Schema.KindDefs),
 		RelationshipDefs: relationshipDefsToProto(version.Schema.RelationshipDefs),
-		Change:           version.Change,
+		Change:           graphSchemaChangeToProto(version.Change),
 		CreatedAt:        version.CreatedAt.UTC().Format(time.RFC3339),
+	}
+}
+
+// graphSchemaChangeToProto converts a stored change ("replace" or "patch") into the
+// GraphSchemaChange enum. MongoDB keeps the strings so stored documents stay readable; an unknown
+// value becomes GRAPH_SCHEMA_CHANGE_UNSPECIFIED.
+func graphSchemaChangeToProto(change string) pb.GraphSchemaChange {
+	switch change {
+	case mongorepository.GraphSchemaChangeReplace:
+		return pb.GraphSchemaChange_GRAPH_SCHEMA_CHANGE_REPLACE
+	case mongorepository.GraphSchemaChangePatch:
+		return pb.GraphSchemaChange_GRAPH_SCHEMA_CHANGE_PATCH
+	default:
+		return pb.GraphSchemaChange_GRAPH_SCHEMA_CHANGE_UNSPECIFIED
 	}
 }
 

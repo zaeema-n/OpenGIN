@@ -25,6 +25,56 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// GraphSchemaChange is how a graph schema version was created.
+type GraphSchemaChange int32
+
+const (
+	GraphSchemaChange_GRAPH_SCHEMA_CHANGE_UNSPECIFIED GraphSchemaChange = 0 // Not set; proto3 enums must start at 0
+	GraphSchemaChange_GRAPH_SCHEMA_CHANGE_REPLACE     GraphSchemaChange = 1 // The whole schema was submitted (ReplaceGraphSchema)
+	GraphSchemaChange_GRAPH_SCHEMA_CHANGE_PATCH       GraphSchemaChange = 2 // A patch was applied to the previous version (PatchGraphSchema)
+)
+
+// Enum value maps for GraphSchemaChange.
+var (
+	GraphSchemaChange_name = map[int32]string{
+		0: "GRAPH_SCHEMA_CHANGE_UNSPECIFIED",
+		1: "GRAPH_SCHEMA_CHANGE_REPLACE",
+		2: "GRAPH_SCHEMA_CHANGE_PATCH",
+	}
+	GraphSchemaChange_value = map[string]int32{
+		"GRAPH_SCHEMA_CHANGE_UNSPECIFIED": 0,
+		"GRAPH_SCHEMA_CHANGE_REPLACE":     1,
+		"GRAPH_SCHEMA_CHANGE_PATCH":       2,
+	}
+)
+
+func (x GraphSchemaChange) Enum() *GraphSchemaChange {
+	p := new(GraphSchemaChange)
+	*p = x
+	return p
+}
+
+func (x GraphSchemaChange) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (GraphSchemaChange) Descriptor() protoreflect.EnumDescriptor {
+	return file_types_v1_proto_enumTypes[0].Descriptor()
+}
+
+func (GraphSchemaChange) Type() protoreflect.EnumType {
+	return &file_types_v1_proto_enumTypes[0]
+}
+
+func (x GraphSchemaChange) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use GraphSchemaChange.Descriptor instead.
+func (GraphSchemaChange) EnumDescriptor() ([]byte, []int) {
+	return file_types_v1_proto_rawDescGZIP(), []int{0}
+}
+
 type Kind struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Major         string                 `protobuf:"bytes,1,opt,name=major,proto3" json:"major,omitempty"`
@@ -777,7 +827,7 @@ type GraphSchema struct {
 	Source           string                        `protobuf:"bytes,3,opt,name=source,proto3" json:"source,omitempty"` // What the client sent: the schema document (replace) or the patch body (patch)
 	KindDefs         []*GraphSchemaKindDef         `protobuf:"bytes,4,rep,name=kindDefs,proto3" json:"kindDefs,omitempty"`
 	RelationshipDefs []*GraphSchemaRelationshipDef `protobuf:"bytes,5,rep,name=relationshipDefs,proto3" json:"relationshipDefs,omitempty"`
-	Change           string                        `protobuf:"bytes,6,opt,name=change,proto3" json:"change,omitempty"`       // "replace" or "patch"
+	Change           GraphSchemaChange             `protobuf:"varint,6,opt,name=change,proto3,enum=core.GraphSchemaChange" json:"change,omitempty"`
 	CreatedAt        string                        `protobuf:"bytes,7,opt,name=createdAt,proto3" json:"createdAt,omitempty"` // RFC 3339 timestamp
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
@@ -848,11 +898,11 @@ func (x *GraphSchema) GetRelationshipDefs() []*GraphSchemaRelationshipDef {
 	return nil
 }
 
-func (x *GraphSchema) GetChange() string {
+func (x *GraphSchema) GetChange() GraphSchemaChange {
 	if x != nil {
 		return x.Change
 	}
-	return ""
+	return GraphSchemaChange_GRAPH_SCHEMA_CHANGE_UNSPECIFIED
 }
 
 func (x *GraphSchema) GetCreatedAt() string {
@@ -1228,14 +1278,14 @@ const file_types_v1_proto_rawDesc = "" +
 	".core.KindR\x02to\"i\n" +
 	"\x1aGraphSchemaRelationshipDef\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x127\n" +
-	"\tendpoints\x18\x02 \x03(\v2\x19.core.GraphSchemaEndpointR\tendpoints\"\x9b\x02\n" +
+	"\tendpoints\x18\x02 \x03(\v2\x19.core.GraphSchemaEndpointR\tendpoints\"\xb4\x02\n" +
 	"\vGraphSchema\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\x05R\aversion\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x16\n" +
 	"\x06source\x18\x03 \x01(\tR\x06source\x124\n" +
 	"\bkindDefs\x18\x04 \x03(\v2\x18.core.GraphSchemaKindDefR\bkindDefs\x12L\n" +
-	"\x10relationshipDefs\x18\x05 \x03(\v2 .core.GraphSchemaRelationshipDefR\x10relationshipDefs\x12\x16\n" +
-	"\x06change\x18\x06 \x01(\tR\x06change\x12\x1c\n" +
+	"\x10relationshipDefs\x18\x05 \x03(\v2 .core.GraphSchemaRelationshipDefR\x10relationshipDefs\x12/\n" +
+	"\x06change\x18\x06 \x01(\x0e2\x17.core.GraphSchemaChangeR\x06change\x12\x1c\n" +
 	"\tcreatedAt\x18\a \x01(\tR\tcreatedAt\"\xd9\x01\n" +
 	"\x19ReplaceGraphSchemaRequest\x12 \n" +
 	"\vdescription\x18\x01 \x01(\tR\vdescription\x124\n" +
@@ -1254,7 +1304,11 @@ const file_types_v1_proto_rawDesc = "" +
 	"\vdescription\x18\x01 \x01(\tR\vdescription\x12,\n" +
 	"\x03add\x18\x02 \x01(\v2\x1a.core.GraphSchemaAdditionsR\x03add\x121\n" +
 	"\x06remove\x18\x03 \x01(\v2\x19.core.GraphSchemaRemovalsR\x06remove\x12\x16\n" +
-	"\x06source\x18\x04 \x01(\tR\x06source2\xe3\x03\n" +
+	"\x06source\x18\x04 \x01(\tR\x06source*x\n" +
+	"\x11GraphSchemaChange\x12#\n" +
+	"\x1fGRAPH_SCHEMA_CHANGE_UNSPECIFIED\x10\x00\x12\x1f\n" +
+	"\x1bGRAPH_SCHEMA_CHANGE_REPLACE\x10\x01\x12\x1d\n" +
+	"\x19GRAPH_SCHEMA_CHANGE_PATCH\x10\x022\xe3\x03\n" +
 	"\vCOREService\x12*\n" +
 	"\fCreateEntity\x12\f.core.Entity\x1a\f.core.Entity\x123\n" +
 	"\n" +
@@ -1278,80 +1332,83 @@ func file_types_v1_proto_rawDescGZIP() []byte {
 	return file_types_v1_proto_rawDescData
 }
 
+var file_types_v1_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_types_v1_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_types_v1_proto_goTypes = []any{
-	(*Kind)(nil),                       // 0: core.Kind
-	(*TimeBasedValue)(nil),             // 1: core.TimeBasedValue
-	(*Relationship)(nil),               // 2: core.Relationship
-	(*Entity)(nil),                     // 3: core.Entity
-	(*TimeBasedValueList)(nil),         // 4: core.TimeBasedValueList
-	(*ReadEntityRequest)(nil),          // 5: core.ReadEntityRequest
-	(*EntityId)(nil),                   // 6: core.EntityId
-	(*UpdateEntityRequest)(nil),        // 7: core.UpdateEntityRequest
-	(*Empty)(nil),                      // 8: core.Empty
-	(*EntityList)(nil),                 // 9: core.EntityList
-	(*GraphSchemaKindDef)(nil),         // 10: core.GraphSchemaKindDef
-	(*GraphSchemaEndpoint)(nil),        // 11: core.GraphSchemaEndpoint
-	(*GraphSchemaRelationshipDef)(nil), // 12: core.GraphSchemaRelationshipDef
-	(*GraphSchema)(nil),                // 13: core.GraphSchema
-	(*ReplaceGraphSchemaRequest)(nil),  // 14: core.ReplaceGraphSchemaRequest
-	(*GraphSchemaAdditions)(nil),       // 15: core.GraphSchemaAdditions
-	(*GraphSchemaRemovals)(nil),        // 16: core.GraphSchemaRemovals
-	(*ReadGraphSchemaRequest)(nil),     // 17: core.ReadGraphSchemaRequest
-	(*PatchGraphSchemaRequest)(nil),    // 18: core.PatchGraphSchemaRequest
-	nil,                                // 19: core.Entity.MetadataEntry
-	nil,                                // 20: core.Entity.AttributesEntry
-	nil,                                // 21: core.Entity.RelationshipsEntry
-	(*anypb.Any)(nil),                  // 22: google.protobuf.Any
+	(GraphSchemaChange)(0),             // 0: core.GraphSchemaChange
+	(*Kind)(nil),                       // 1: core.Kind
+	(*TimeBasedValue)(nil),             // 2: core.TimeBasedValue
+	(*Relationship)(nil),               // 3: core.Relationship
+	(*Entity)(nil),                     // 4: core.Entity
+	(*TimeBasedValueList)(nil),         // 5: core.TimeBasedValueList
+	(*ReadEntityRequest)(nil),          // 6: core.ReadEntityRequest
+	(*EntityId)(nil),                   // 7: core.EntityId
+	(*UpdateEntityRequest)(nil),        // 8: core.UpdateEntityRequest
+	(*Empty)(nil),                      // 9: core.Empty
+	(*EntityList)(nil),                 // 10: core.EntityList
+	(*GraphSchemaKindDef)(nil),         // 11: core.GraphSchemaKindDef
+	(*GraphSchemaEndpoint)(nil),        // 12: core.GraphSchemaEndpoint
+	(*GraphSchemaRelationshipDef)(nil), // 13: core.GraphSchemaRelationshipDef
+	(*GraphSchema)(nil),                // 14: core.GraphSchema
+	(*ReplaceGraphSchemaRequest)(nil),  // 15: core.ReplaceGraphSchemaRequest
+	(*GraphSchemaAdditions)(nil),       // 16: core.GraphSchemaAdditions
+	(*GraphSchemaRemovals)(nil),        // 17: core.GraphSchemaRemovals
+	(*ReadGraphSchemaRequest)(nil),     // 18: core.ReadGraphSchemaRequest
+	(*PatchGraphSchemaRequest)(nil),    // 19: core.PatchGraphSchemaRequest
+	nil,                                // 20: core.Entity.MetadataEntry
+	nil,                                // 21: core.Entity.AttributesEntry
+	nil,                                // 22: core.Entity.RelationshipsEntry
+	(*anypb.Any)(nil),                  // 23: google.protobuf.Any
 }
 var file_types_v1_proto_depIdxs = []int32{
-	22, // 0: core.TimeBasedValue.value:type_name -> google.protobuf.Any
-	0,  // 1: core.Entity.kind:type_name -> core.Kind
-	1,  // 2: core.Entity.name:type_name -> core.TimeBasedValue
-	19, // 3: core.Entity.metadata:type_name -> core.Entity.MetadataEntry
-	20, // 4: core.Entity.attributes:type_name -> core.Entity.AttributesEntry
-	21, // 5: core.Entity.relationships:type_name -> core.Entity.RelationshipsEntry
-	1,  // 6: core.TimeBasedValueList.values:type_name -> core.TimeBasedValue
-	3,  // 7: core.ReadEntityRequest.entity:type_name -> core.Entity
-	3,  // 8: core.UpdateEntityRequest.entity:type_name -> core.Entity
-	3,  // 9: core.EntityList.entities:type_name -> core.Entity
-	0,  // 10: core.GraphSchemaEndpoint.from:type_name -> core.Kind
-	0,  // 11: core.GraphSchemaEndpoint.to:type_name -> core.Kind
-	11, // 12: core.GraphSchemaRelationshipDef.endpoints:type_name -> core.GraphSchemaEndpoint
-	10, // 13: core.GraphSchema.kindDefs:type_name -> core.GraphSchemaKindDef
-	12, // 14: core.GraphSchema.relationshipDefs:type_name -> core.GraphSchemaRelationshipDef
-	10, // 15: core.ReplaceGraphSchemaRequest.kindDefs:type_name -> core.GraphSchemaKindDef
-	12, // 16: core.ReplaceGraphSchemaRequest.relationshipDefs:type_name -> core.GraphSchemaRelationshipDef
-	10, // 17: core.GraphSchemaAdditions.kindDefs:type_name -> core.GraphSchemaKindDef
-	12, // 18: core.GraphSchemaAdditions.relationshipDefs:type_name -> core.GraphSchemaRelationshipDef
-	10, // 19: core.GraphSchemaRemovals.kindDefs:type_name -> core.GraphSchemaKindDef
-	12, // 20: core.GraphSchemaRemovals.relationshipDefs:type_name -> core.GraphSchemaRelationshipDef
-	15, // 21: core.PatchGraphSchemaRequest.add:type_name -> core.GraphSchemaAdditions
-	16, // 22: core.PatchGraphSchemaRequest.remove:type_name -> core.GraphSchemaRemovals
-	22, // 23: core.Entity.MetadataEntry.value:type_name -> google.protobuf.Any
-	4,  // 24: core.Entity.AttributesEntry.value:type_name -> core.TimeBasedValueList
-	2,  // 25: core.Entity.RelationshipsEntry.value:type_name -> core.Relationship
-	3,  // 26: core.COREService.CreateEntity:input_type -> core.Entity
-	5,  // 27: core.COREService.ReadEntity:input_type -> core.ReadEntityRequest
-	5,  // 28: core.COREService.ReadEntities:input_type -> core.ReadEntityRequest
-	7,  // 29: core.COREService.UpdateEntity:input_type -> core.UpdateEntityRequest
-	6,  // 30: core.COREService.DeleteEntity:input_type -> core.EntityId
-	14, // 31: core.COREService.ReplaceGraphSchema:input_type -> core.ReplaceGraphSchemaRequest
-	18, // 32: core.COREService.PatchGraphSchema:input_type -> core.PatchGraphSchemaRequest
-	17, // 33: core.COREService.ReadGraphSchema:input_type -> core.ReadGraphSchemaRequest
-	3,  // 34: core.COREService.CreateEntity:output_type -> core.Entity
-	3,  // 35: core.COREService.ReadEntity:output_type -> core.Entity
-	9,  // 36: core.COREService.ReadEntities:output_type -> core.EntityList
-	3,  // 37: core.COREService.UpdateEntity:output_type -> core.Entity
-	8,  // 38: core.COREService.DeleteEntity:output_type -> core.Empty
-	13, // 39: core.COREService.ReplaceGraphSchema:output_type -> core.GraphSchema
-	13, // 40: core.COREService.PatchGraphSchema:output_type -> core.GraphSchema
-	13, // 41: core.COREService.ReadGraphSchema:output_type -> core.GraphSchema
-	34, // [34:42] is the sub-list for method output_type
-	26, // [26:34] is the sub-list for method input_type
-	26, // [26:26] is the sub-list for extension type_name
-	26, // [26:26] is the sub-list for extension extendee
-	0,  // [0:26] is the sub-list for field type_name
+	23, // 0: core.TimeBasedValue.value:type_name -> google.protobuf.Any
+	1,  // 1: core.Entity.kind:type_name -> core.Kind
+	2,  // 2: core.Entity.name:type_name -> core.TimeBasedValue
+	20, // 3: core.Entity.metadata:type_name -> core.Entity.MetadataEntry
+	21, // 4: core.Entity.attributes:type_name -> core.Entity.AttributesEntry
+	22, // 5: core.Entity.relationships:type_name -> core.Entity.RelationshipsEntry
+	2,  // 6: core.TimeBasedValueList.values:type_name -> core.TimeBasedValue
+	4,  // 7: core.ReadEntityRequest.entity:type_name -> core.Entity
+	4,  // 8: core.UpdateEntityRequest.entity:type_name -> core.Entity
+	4,  // 9: core.EntityList.entities:type_name -> core.Entity
+	1,  // 10: core.GraphSchemaEndpoint.from:type_name -> core.Kind
+	1,  // 11: core.GraphSchemaEndpoint.to:type_name -> core.Kind
+	12, // 12: core.GraphSchemaRelationshipDef.endpoints:type_name -> core.GraphSchemaEndpoint
+	11, // 13: core.GraphSchema.kindDefs:type_name -> core.GraphSchemaKindDef
+	13, // 14: core.GraphSchema.relationshipDefs:type_name -> core.GraphSchemaRelationshipDef
+	0,  // 15: core.GraphSchema.change:type_name -> core.GraphSchemaChange
+	11, // 16: core.ReplaceGraphSchemaRequest.kindDefs:type_name -> core.GraphSchemaKindDef
+	13, // 17: core.ReplaceGraphSchemaRequest.relationshipDefs:type_name -> core.GraphSchemaRelationshipDef
+	11, // 18: core.GraphSchemaAdditions.kindDefs:type_name -> core.GraphSchemaKindDef
+	13, // 19: core.GraphSchemaAdditions.relationshipDefs:type_name -> core.GraphSchemaRelationshipDef
+	11, // 20: core.GraphSchemaRemovals.kindDefs:type_name -> core.GraphSchemaKindDef
+	13, // 21: core.GraphSchemaRemovals.relationshipDefs:type_name -> core.GraphSchemaRelationshipDef
+	16, // 22: core.PatchGraphSchemaRequest.add:type_name -> core.GraphSchemaAdditions
+	17, // 23: core.PatchGraphSchemaRequest.remove:type_name -> core.GraphSchemaRemovals
+	23, // 24: core.Entity.MetadataEntry.value:type_name -> google.protobuf.Any
+	5,  // 25: core.Entity.AttributesEntry.value:type_name -> core.TimeBasedValueList
+	3,  // 26: core.Entity.RelationshipsEntry.value:type_name -> core.Relationship
+	4,  // 27: core.COREService.CreateEntity:input_type -> core.Entity
+	6,  // 28: core.COREService.ReadEntity:input_type -> core.ReadEntityRequest
+	6,  // 29: core.COREService.ReadEntities:input_type -> core.ReadEntityRequest
+	8,  // 30: core.COREService.UpdateEntity:input_type -> core.UpdateEntityRequest
+	7,  // 31: core.COREService.DeleteEntity:input_type -> core.EntityId
+	15, // 32: core.COREService.ReplaceGraphSchema:input_type -> core.ReplaceGraphSchemaRequest
+	19, // 33: core.COREService.PatchGraphSchema:input_type -> core.PatchGraphSchemaRequest
+	18, // 34: core.COREService.ReadGraphSchema:input_type -> core.ReadGraphSchemaRequest
+	4,  // 35: core.COREService.CreateEntity:output_type -> core.Entity
+	4,  // 36: core.COREService.ReadEntity:output_type -> core.Entity
+	10, // 37: core.COREService.ReadEntities:output_type -> core.EntityList
+	4,  // 38: core.COREService.UpdateEntity:output_type -> core.Entity
+	9,  // 39: core.COREService.DeleteEntity:output_type -> core.Empty
+	14, // 40: core.COREService.ReplaceGraphSchema:output_type -> core.GraphSchema
+	14, // 41: core.COREService.PatchGraphSchema:output_type -> core.GraphSchema
+	14, // 42: core.COREService.ReadGraphSchema:output_type -> core.GraphSchema
+	35, // [35:43] is the sub-list for method output_type
+	27, // [27:35] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_types_v1_proto_init() }
@@ -1364,13 +1421,14 @@ func file_types_v1_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_types_v1_proto_rawDesc), len(file_types_v1_proto_rawDesc)),
-			NumEnums:      0,
+			NumEnums:      1,
 			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_types_v1_proto_goTypes,
 		DependencyIndexes: file_types_v1_proto_depIdxs,
+		EnumInfos:         file_types_v1_proto_enumTypes,
 		MessageInfos:      file_types_v1_proto_msgTypes,
 	}.Build()
 	File_types_v1_proto = out.File
