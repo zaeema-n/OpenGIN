@@ -831,6 +831,7 @@ func main() {
 	// Create MongoDB repository
 	ctx := context.Background()
 	mongoRepo := mongorepository.NewMongoRepository(ctx, mongoConfig)
+	defer mongoRepo.Close(ctx)
 
 	// Create Neo4j repository
 	neo4jRepo, err := neo4jrepository.NewNeo4jRepository(ctx, neo4jConfig)
