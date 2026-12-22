@@ -336,7 +336,7 @@ func replaceRequestFromFixture(t *testing.T, name string) *pb.ReplaceGraphSchema
 func TestReadGraphSchemaWhenNoneRegistered(t *testing.T) {
 	server, _ := newGraphSchemaTestServer(t)
 
-	response, err := server.ReadGraphSchema(context.Background(), &pb.Empty{})
+	response, err := server.ReadGraphSchema(context.Background(), &pb.ReadGraphSchemaRequest{})
 	assert.Nil(t, response)
 	assert.Equal(t, codes.NotFound, status.Code(err), "got %v", err)
 }
@@ -368,7 +368,7 @@ func TestReplaceGraphSchemaCreatesAndReplaces(t *testing.T) {
 	assert.NoError(t, err, "createdAt should be RFC 3339, got %q", first.CreatedAt)
 
 	// Reading returns what was stored.
-	read, err := server.ReadGraphSchema(ctx, &pb.Empty{})
+	read, err := server.ReadGraphSchema(ctx, &pb.ReadGraphSchemaRequest{})
 	if assert.NoError(t, err) {
 		assert.True(t, proto.Equal(first, read), "got %v", read)
 	}
@@ -379,7 +379,7 @@ func TestReplaceGraphSchemaCreatesAndReplaces(t *testing.T) {
 		assert.Equal(t, int32(2), second.Version)
 		assert.Equal(t, mongorepository.GraphSchemaChangeReplace, second.Change)
 	}
-	read, err = server.ReadGraphSchema(ctx, &pb.Empty{})
+	read, err = server.ReadGraphSchema(ctx, &pb.ReadGraphSchemaRequest{})
 	if assert.NoError(t, err) {
 		assert.Equal(t, int32(2), read.Version)
 	}
@@ -397,7 +397,7 @@ func TestReplaceGraphSchemaRejectsInvalidSchema(t *testing.T) {
 	assert.Contains(t, status.Convert(err).Message(), "kindDefs[0].major")
 
 	// Nothing was stored.
-	_, err = server.ReadGraphSchema(ctx, &pb.Empty{})
+	_, err = server.ReadGraphSchema(ctx, &pb.ReadGraphSchemaRequest{})
 	assert.Equal(t, codes.NotFound, status.Code(err), "got %v", err)
 }
 
@@ -432,7 +432,7 @@ func TestPatchGraphSchemaStoresNewVersion(t *testing.T) {
 	}
 	assert.Equal(t, []string{"Citizen", "Researcher"}, personMinors)
 
-	read, err := server.ReadGraphSchema(ctx, &pb.Empty{})
+	read, err := server.ReadGraphSchema(ctx, &pb.ReadGraphSchemaRequest{})
 	if assert.NoError(t, err) {
 		assert.True(t, proto.Equal(patched, read), "got %v", read)
 	}
@@ -455,7 +455,7 @@ func TestPatchGraphSchemaRejectsInvalidPatch(t *testing.T) {
 	assert.Contains(t, status.Convert(err).Message(), `remove.relationships[0]: unknown relationship "NOT_A_RELATIONSHIP"`)
 
 	// The latest version is unchanged.
-	read, err := server.ReadGraphSchema(ctx, &pb.Empty{})
+	read, err := server.ReadGraphSchema(ctx, &pb.ReadGraphSchemaRequest{})
 	if assert.NoError(t, err) {
 		assert.True(t, proto.Equal(original, read), "got %v", read)
 	}

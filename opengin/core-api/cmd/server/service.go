@@ -452,7 +452,7 @@ func (s *Server) PatchGraphSchema(ctx context.Context, req *pb.PatchGraphSchemaR
 }
 
 // ReadGraphSchema returns the latest version of the graph schema.
-func (s *Server) ReadGraphSchema(ctx context.Context, req *pb.Empty) (*pb.GraphSchema, error) {
+func (s *Server) ReadGraphSchema(ctx context.Context, req *pb.ReadGraphSchemaRequest) (*pb.GraphSchema, error) {
 	latest, err := s.mongoRepo.ReadLatestGraphSchema(ctx)
 	if errors.Is(err, mongorepository.ErrGraphSchemaNotFound) {
 		return nil, status.Error(codes.NotFound, "no graph schema has been registered yet")

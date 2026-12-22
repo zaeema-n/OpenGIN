@@ -1051,6 +1051,45 @@ func (x *GraphSchemaRemovals) GetRelationships() []string {
 	return nil
 }
 
+// ReadGraphSchemaRequest reads the latest graph schema (GET). It has no fields yet; it is its own
+// message rather than Empty so that fields (e.g. a version to read) can be added later without
+// changing the RPC's signature.
+type ReadGraphSchemaRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReadGraphSchemaRequest) Reset() {
+	*x = ReadGraphSchemaRequest{}
+	mi := &file_types_v1_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReadGraphSchemaRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReadGraphSchemaRequest) ProtoMessage() {}
+
+func (x *ReadGraphSchemaRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_types_v1_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReadGraphSchemaRequest.ProtoReflect.Descriptor instead.
+func (*ReadGraphSchemaRequest) Descriptor() ([]byte, []int) {
+	return file_types_v1_proto_rawDescGZIP(), []int{17}
+}
+
 // PatchGraphSchemaRequest applies an atomic set of changes to the latest schema (PATCH).
 type PatchGraphSchemaRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1066,7 +1105,7 @@ type PatchGraphSchemaRequest struct {
 
 func (x *PatchGraphSchemaRequest) Reset() {
 	*x = PatchGraphSchemaRequest{}
-	mi := &file_types_v1_proto_msgTypes[17]
+	mi := &file_types_v1_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1078,7 +1117,7 @@ func (x *PatchGraphSchemaRequest) String() string {
 func (*PatchGraphSchemaRequest) ProtoMessage() {}
 
 func (x *PatchGraphSchemaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_types_v1_proto_msgTypes[17]
+	mi := &file_types_v1_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1091,7 +1130,7 @@ func (x *PatchGraphSchemaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PatchGraphSchemaRequest.ProtoReflect.Descriptor instead.
 func (*PatchGraphSchemaRequest) Descriptor() ([]byte, []int) {
-	return file_types_v1_proto_rawDescGZIP(), []int{17}
+	return file_types_v1_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *PatchGraphSchemaRequest) GetDescription() string {
@@ -1209,12 +1248,13 @@ const file_types_v1_proto_rawDesc = "" +
 	"\x13GraphSchemaRemovals\x124\n" +
 	"\bkindDefs\x18\x01 \x03(\v2\x18.core.GraphSchemaKindDefR\bkindDefs\x12L\n" +
 	"\x10relationshipDefs\x18\x02 \x03(\v2 .core.GraphSchemaRelationshipDefR\x10relationshipDefs\x12$\n" +
-	"\rrelationships\x18\x03 \x03(\tR\rrelationships\"\xb4\x01\n" +
+	"\rrelationships\x18\x03 \x03(\tR\rrelationships\"\x18\n" +
+	"\x16ReadGraphSchemaRequest\"\xb4\x01\n" +
 	"\x17PatchGraphSchemaRequest\x12 \n" +
 	"\vdescription\x18\x01 \x01(\tR\vdescription\x12,\n" +
 	"\x03add\x18\x02 \x01(\v2\x1a.core.GraphSchemaAdditionsR\x03add\x121\n" +
 	"\x06remove\x18\x03 \x01(\v2\x19.core.GraphSchemaRemovalsR\x06remove\x12\x16\n" +
-	"\x06source\x18\x04 \x01(\tR\x06source2\xd2\x03\n" +
+	"\x06source\x18\x04 \x01(\tR\x06source2\xe3\x03\n" +
 	"\vCOREService\x12*\n" +
 	"\fCreateEntity\x12\f.core.Entity\x1a\f.core.Entity\x123\n" +
 	"\n" +
@@ -1223,8 +1263,8 @@ const file_types_v1_proto_rawDesc = "" +
 	"\fUpdateEntity\x12\x19.core.UpdateEntityRequest\x1a\f.core.Entity\x12+\n" +
 	"\fDeleteEntity\x12\x0e.core.EntityId\x1a\v.core.Empty\x12H\n" +
 	"\x12ReplaceGraphSchema\x12\x1f.core.ReplaceGraphSchemaRequest\x1a\x11.core.GraphSchema\x12D\n" +
-	"\x10PatchGraphSchema\x12\x1d.core.PatchGraphSchemaRequest\x1a\x11.core.GraphSchema\x121\n" +
-	"\x0fReadGraphSchema\x12\v.core.Empty\x1a\x11.core.GraphSchemaB\x1cZ\x1alk/datafoundation/core-apib\x06proto3"
+	"\x10PatchGraphSchema\x12\x1d.core.PatchGraphSchemaRequest\x1a\x11.core.GraphSchema\x12B\n" +
+	"\x0fReadGraphSchema\x12\x1c.core.ReadGraphSchemaRequest\x1a\x11.core.GraphSchemaB\x1cZ\x1alk/datafoundation/core-apib\x06proto3"
 
 var (
 	file_types_v1_proto_rawDescOnce sync.Once
@@ -1238,7 +1278,7 @@ func file_types_v1_proto_rawDescGZIP() []byte {
 	return file_types_v1_proto_rawDescData
 }
 
-var file_types_v1_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_types_v1_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_types_v1_proto_goTypes = []any{
 	(*Kind)(nil),                       // 0: core.Kind
 	(*TimeBasedValue)(nil),             // 1: core.TimeBasedValue
@@ -1257,19 +1297,20 @@ var file_types_v1_proto_goTypes = []any{
 	(*ReplaceGraphSchemaRequest)(nil),  // 14: core.ReplaceGraphSchemaRequest
 	(*GraphSchemaAdditions)(nil),       // 15: core.GraphSchemaAdditions
 	(*GraphSchemaRemovals)(nil),        // 16: core.GraphSchemaRemovals
-	(*PatchGraphSchemaRequest)(nil),    // 17: core.PatchGraphSchemaRequest
-	nil,                                // 18: core.Entity.MetadataEntry
-	nil,                                // 19: core.Entity.AttributesEntry
-	nil,                                // 20: core.Entity.RelationshipsEntry
-	(*anypb.Any)(nil),                  // 21: google.protobuf.Any
+	(*ReadGraphSchemaRequest)(nil),     // 17: core.ReadGraphSchemaRequest
+	(*PatchGraphSchemaRequest)(nil),    // 18: core.PatchGraphSchemaRequest
+	nil,                                // 19: core.Entity.MetadataEntry
+	nil,                                // 20: core.Entity.AttributesEntry
+	nil,                                // 21: core.Entity.RelationshipsEntry
+	(*anypb.Any)(nil),                  // 22: google.protobuf.Any
 }
 var file_types_v1_proto_depIdxs = []int32{
-	21, // 0: core.TimeBasedValue.value:type_name -> google.protobuf.Any
+	22, // 0: core.TimeBasedValue.value:type_name -> google.protobuf.Any
 	0,  // 1: core.Entity.kind:type_name -> core.Kind
 	1,  // 2: core.Entity.name:type_name -> core.TimeBasedValue
-	18, // 3: core.Entity.metadata:type_name -> core.Entity.MetadataEntry
-	19, // 4: core.Entity.attributes:type_name -> core.Entity.AttributesEntry
-	20, // 5: core.Entity.relationships:type_name -> core.Entity.RelationshipsEntry
+	19, // 3: core.Entity.metadata:type_name -> core.Entity.MetadataEntry
+	20, // 4: core.Entity.attributes:type_name -> core.Entity.AttributesEntry
+	21, // 5: core.Entity.relationships:type_name -> core.Entity.RelationshipsEntry
 	1,  // 6: core.TimeBasedValueList.values:type_name -> core.TimeBasedValue
 	3,  // 7: core.ReadEntityRequest.entity:type_name -> core.Entity
 	3,  // 8: core.UpdateEntityRequest.entity:type_name -> core.Entity
@@ -1287,7 +1328,7 @@ var file_types_v1_proto_depIdxs = []int32{
 	12, // 20: core.GraphSchemaRemovals.relationshipDefs:type_name -> core.GraphSchemaRelationshipDef
 	15, // 21: core.PatchGraphSchemaRequest.add:type_name -> core.GraphSchemaAdditions
 	16, // 22: core.PatchGraphSchemaRequest.remove:type_name -> core.GraphSchemaRemovals
-	21, // 23: core.Entity.MetadataEntry.value:type_name -> google.protobuf.Any
+	22, // 23: core.Entity.MetadataEntry.value:type_name -> google.protobuf.Any
 	4,  // 24: core.Entity.AttributesEntry.value:type_name -> core.TimeBasedValueList
 	2,  // 25: core.Entity.RelationshipsEntry.value:type_name -> core.Relationship
 	3,  // 26: core.COREService.CreateEntity:input_type -> core.Entity
@@ -1296,8 +1337,8 @@ var file_types_v1_proto_depIdxs = []int32{
 	7,  // 29: core.COREService.UpdateEntity:input_type -> core.UpdateEntityRequest
 	6,  // 30: core.COREService.DeleteEntity:input_type -> core.EntityId
 	14, // 31: core.COREService.ReplaceGraphSchema:input_type -> core.ReplaceGraphSchemaRequest
-	17, // 32: core.COREService.PatchGraphSchema:input_type -> core.PatchGraphSchemaRequest
-	8,  // 33: core.COREService.ReadGraphSchema:input_type -> core.Empty
+	18, // 32: core.COREService.PatchGraphSchema:input_type -> core.PatchGraphSchemaRequest
+	17, // 33: core.COREService.ReadGraphSchema:input_type -> core.ReadGraphSchemaRequest
 	3,  // 34: core.COREService.CreateEntity:output_type -> core.Entity
 	3,  // 35: core.COREService.ReadEntity:output_type -> core.Entity
 	9,  // 36: core.COREService.ReadEntities:output_type -> core.EntityList
@@ -1324,7 +1365,7 @@ func file_types_v1_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_types_v1_proto_rawDesc), len(file_types_v1_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   21,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

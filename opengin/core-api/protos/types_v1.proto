@@ -58,7 +58,7 @@ service COREService {
     // Graph schema operations
     rpc ReplaceGraphSchema(ReplaceGraphSchemaRequest) returns (GraphSchema);
     rpc PatchGraphSchema(PatchGraphSchemaRequest) returns (GraphSchema);
-    rpc ReadGraphSchema(Empty) returns (GraphSchema); // Returns the latest version
+    rpc ReadGraphSchema(ReadGraphSchemaRequest) returns (GraphSchema); // Returns the latest version
 }
 
 // Request message for reading an entity
@@ -153,6 +153,11 @@ message GraphSchemaRemovals {
     repeated GraphSchemaRelationshipDef relationshipDefs = 2;
     repeated string relationships = 3; // Removes whole relationships, with all their pairs
 }
+
+// ReadGraphSchemaRequest reads the latest graph schema (GET). It has no fields yet; it is its own
+// message rather than Empty so that fields (e.g. a version to read) can be added later without
+// changing the RPC's signature.
+message ReadGraphSchemaRequest {}
 
 // PatchGraphSchemaRequest applies an atomic set of changes to the latest schema (PATCH).
 message PatchGraphSchemaRequest {

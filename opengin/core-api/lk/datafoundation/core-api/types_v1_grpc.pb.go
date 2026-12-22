@@ -46,7 +46,7 @@ type COREServiceClient interface {
 	// Graph schema operations
 	ReplaceGraphSchema(ctx context.Context, in *ReplaceGraphSchemaRequest, opts ...grpc.CallOption) (*GraphSchema, error)
 	PatchGraphSchema(ctx context.Context, in *PatchGraphSchemaRequest, opts ...grpc.CallOption) (*GraphSchema, error)
-	ReadGraphSchema(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*GraphSchema, error)
+	ReadGraphSchema(ctx context.Context, in *ReadGraphSchemaRequest, opts ...grpc.CallOption) (*GraphSchema, error)
 }
 
 type cOREServiceClient struct {
@@ -127,7 +127,7 @@ func (c *cOREServiceClient) PatchGraphSchema(ctx context.Context, in *PatchGraph
 	return out, nil
 }
 
-func (c *cOREServiceClient) ReadGraphSchema(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*GraphSchema, error) {
+func (c *cOREServiceClient) ReadGraphSchema(ctx context.Context, in *ReadGraphSchemaRequest, opts ...grpc.CallOption) (*GraphSchema, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GraphSchema)
 	err := c.cc.Invoke(ctx, COREService_ReadGraphSchema_FullMethodName, in, out, cOpts...)
@@ -151,7 +151,7 @@ type COREServiceServer interface {
 	// Graph schema operations
 	ReplaceGraphSchema(context.Context, *ReplaceGraphSchemaRequest) (*GraphSchema, error)
 	PatchGraphSchema(context.Context, *PatchGraphSchemaRequest) (*GraphSchema, error)
-	ReadGraphSchema(context.Context, *Empty) (*GraphSchema, error)
+	ReadGraphSchema(context.Context, *ReadGraphSchemaRequest) (*GraphSchema, error)
 	mustEmbedUnimplementedCOREServiceServer()
 }
 
@@ -183,7 +183,7 @@ func (UnimplementedCOREServiceServer) ReplaceGraphSchema(context.Context, *Repla
 func (UnimplementedCOREServiceServer) PatchGraphSchema(context.Context, *PatchGraphSchemaRequest) (*GraphSchema, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method PatchGraphSchema not implemented")
 }
-func (UnimplementedCOREServiceServer) ReadGraphSchema(context.Context, *Empty) (*GraphSchema, error) {
+func (UnimplementedCOREServiceServer) ReadGraphSchema(context.Context, *ReadGraphSchemaRequest) (*GraphSchema, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ReadGraphSchema not implemented")
 }
 func (UnimplementedCOREServiceServer) mustEmbedUnimplementedCOREServiceServer() {}
@@ -334,7 +334,7 @@ func _COREService_PatchGraphSchema_Handler(srv interface{}, ctx context.Context,
 }
 
 func _COREService_ReadGraphSchema_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(Empty)
+	in := new(ReadGraphSchemaRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -346,7 +346,7 @@ func _COREService_ReadGraphSchema_Handler(srv interface{}, ctx context.Context, 
 		FullMethod: COREService_ReadGraphSchema_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(COREServiceServer).ReadGraphSchema(ctx, req.(*Empty))
+		return srv.(COREServiceServer).ReadGraphSchema(ctx, req.(*ReadGraphSchemaRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
