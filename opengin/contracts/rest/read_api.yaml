@@ -3,7 +3,7 @@ info:
   title: Read API
   version: 1.0.0
 servers:
-  - url: http://localhost:8081/v1/entities
+  - url: http://localhost:8081/v1
     description: Production server
 paths:
   /entities/root:
@@ -319,3 +319,128 @@ paths:
                       format: date-time
                     direction:
                       type: string
+
+  /schema:
+    get:
+      summary: Get the graph schema
+      description: |
+        Returns the latest version of the graph schema, which declares which entity kinds exist and which relationships may connect them. The schema is created and changed through the Ingestion API.
+      responses:
+        200:
+          description: The latest version, with the complete schema
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphSchema'
+              example:
+                version: 1
+                description: Sri Lanka central government
+                kindDefs:
+                  - major: Organization
+                    minors: [Government, Minister]
+                relationshipDefs:
+                  - name: AS_MINISTER
+                    endpoints:
+                      - from: Organization/Government
+                        to: Organization/Minister
+                change: replace
+                createdAt: "2026-12-29T09:30:00Z"
+        404:
+          description: No graph schema has been registered yet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: no graph schema has been registered yet
+
+components:
+  schemas:
+    GraphSchema:
+      type: object
+      description: A stored version of the graph schema. Every field is always present, and lists are never null.
+      required: [version, description, kindDefs, relationshipDefs, change, createdAt]
+      properties:
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+          example: 1
+        description:
+          type: string
+          description: Empty if the schema has no description.
+        kindDefs:
+          type: array
+          items:
+            $ref: '#/components/schemas/GraphSchemaKindDef'
+        relationshipDefs:
+          type: array
+          items:
+            $ref: '#/components/schemas/GraphSchemaRelationshipDef'
+        change:
+          type: string
+          enum: [replace, patch]
+          description: How this version was created, by `PUT` (`replace`) or `PATCH` (`patch`).
+        createdAt:
+          type: string
+          format: date-time
+    GraphSchemaKindDef:
+      type: object
+      description: A major kind and minor kinds under it.
+      additionalProperties: false
+      required: [major, minors]
+      properties:
+        major:
+          type: string
+          description: The major kind. `Dataset` is reserved.
+          pattern: '^[A-Za-z_][A-Za-z0-9_]*$'
+          maxLength: 64
+          example: Organization
+        minors:
+          type: array
+          minItems: 1
+          description: Minor kinds, without duplicates. `*` allows any minor kind. A minor kind cannot contain `/`.
+          items:
+            type: string
+            minLength: 1
+          example: [Government, Minister]
+    GraphSchemaRelationshipDef:
+      type: object
+      description: A relationship name and kind pairs it may connect.
+      additionalProperties: false
+      required: [name, endpoints]
+      properties:
+        name:
+          type: string
+          description: The relationship name. `IS_ATTRIBUTE` is reserved.
+          pattern: '^[A-Za-z_][A-Za-z0-9_]*$'
+          maxLength: 64
+          example: AS_MINISTER
+        endpoints:
+          type: array
+          minItems: 1
+          description: Kind pairs, without duplicates.
+          items:
+            $ref: '#/components/schemas/GraphSchemaEndpoint'
+    GraphSchemaEndpoint:
+      type: object
+      description: |
+        A kind pair. Both sides are written as `Major/Minor` and must be declared in the schema's `kindDefs`. `Major/*` means any minor kind of that major.
+      additionalProperties: false
+      required: [from, to]
+      properties:
+        from:
+          type: string
+          description: The kind of the entity that holds the relationship.
+          example: Organization/Government
+        to:
+          type: string
+          description: The kind of the related entity (`relatedEntityId`).
+          example: Organization/Minister
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          description: What went wrong.

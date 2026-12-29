@@ -3,7 +3,7 @@ info:
   title: Ingestion API
   version: 1.0.0
 servers:
-  - url: http://localhost:8080/entities
+  - url: http://localhost:8080
     description: Production server
 paths:
   /entities:
@@ -86,6 +86,134 @@ paths:
       responses:
         '204':
           description: Entity deleted
+  /schema:
+    put:
+      summary: Create or replace the graph schema
+      description: |
+        Creates the graph schema, or replaces the whole of the current one. The graph schema declares which entity kinds exist and which relationships may connect them.
+
+        - There is one schema per deployment. Every successful request stores a new version: the first is version 1, and each change adds 1.
+        - The schema is only stored for now. Entities are not checked against it.
+      requestBody:
+        required: true
+        description: |
+          The complete schema. Anything in the current schema that is not in this document is no longer part of the latest version.
+
+          Unknown fields are rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GraphSchemaDocument'
+            example:
+              description: Sri Lanka central government
+              kindDefs:
+                - major: Organization
+                  minors: [Government, Minister, Department]
+                - major: Person
+                  minors: [Citizen]
+              relationshipDefs:
+                - name: AS_MINISTER
+                  endpoints:
+                    - from: Organization/Government
+                      to: Organization/Minister
+                - name: AS_DEPARTMENT
+                  endpoints:
+                    - from: Organization/Minister
+                      to: Organization/Department
+                - name: AS_APPOINTED
+                  endpoints:
+                    - from: Organization/Minister
+                      to: Person/Citizen
+                    - from: Organization/Department
+                      to: Person/Citizen
+      responses:
+        '200':
+          description: Schema stored. Returns the new version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphSchema'
+        '400':
+          description: The body is malformed, has unknown fields, or breaks one or more schema rules. Nothing is stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: |-
+                  the graph schema is invalid (1 violation(s)):
+                  relationshipDefs[0].endpoints[0].to: unknown kind Organization/Ministry
+        '409':
+          description: Another change to the schema was stored while this request was being applied. Nothing is stored; try again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: the graph schema changed while your request was being applied; try again
+    patch:
+      summary: Change part of the graph schema
+      description: |
+        Adds to and removes from the current graph schema, and stores the result as a new version.
+
+        - The patch is atomic: if anything in it is wrong, nothing is stored.
+        - Removals are applied before additions, so one patch can replace something. The result must be a valid schema.
+        - A schema must already exist. Create the first one with `PUT /schema`.
+      requestBody:
+        required: true
+        description: |
+          The changes to make. Anything not mentioned is left unchanged.
+
+          At least one change is required: a `description`, or a non-empty list in `add` or `remove`. A patch with no changes, such as `{}`, is rejected.
+
+          Unknown fields are rejected.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GraphSchemaPatch'
+            example:
+              description: Sri Lanka central government, with state ministers
+              add:
+                kindDefs:
+                  - major: Organization
+                    minors: [StateMinister]
+                relationshipDefs:
+                  - name: AS_MINISTER
+                    endpoints:
+                      - from: Organization/Government
+                        to: Organization/StateMinister
+              remove:
+                kindDefs:
+                  - major: Organization
+                    minors: [Department]
+                relationshipDefs:
+                  - name: AS_APPOINTED
+                    endpoints:
+                      - from: Organization/Department
+                        to: Person/Citizen
+                relationships: [AS_DEPARTMENT]
+      responses:
+        '200':
+          description: Patch applied. Returns the new version, with the complete schema.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphSchema'
+        '400':
+          description: The body is malformed, has unknown fields, or the patch is empty or cannot be applied. Nothing is stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: |
+            Nothing is stored, for one of two reasons given in `message`:
+            - There is no schema to patch yet. Create one with `PUT /schema` first.
+            - Another change to the schema was stored while this request was being applied. Try again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   schemas:
     Entity:
@@ -160,3 +288,159 @@ components:
           type: string
         name:
           type: string
+    GraphSchemaDocument:
+      type: object
+      description: A complete graph schema, as submitted.
+      additionalProperties: false
+      required: [kindDefs]
+      properties:
+        description:
+          type: string
+        kindDefs:
+          type: array
+          minItems: 1
+          description: The entity kinds that exist. Each `major` appears once.
+          items:
+            $ref: '#/components/schemas/GraphSchemaKindDef'
+        relationshipDefs:
+          type: array
+          description: The relationships that may connect them. Each `name` appears once, with all its pairs. May be empty or omitted.
+          items:
+            $ref: '#/components/schemas/GraphSchemaRelationshipDef'
+    GraphSchemaPatch:
+      type: object
+      description: A set of changes to the current graph schema. Must contain at least one change.
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        description:
+          type: string
+          description: Replaces the schema's description. An empty string clears it; omit it to leave the description unchanged.
+        add:
+          $ref: '#/components/schemas/GraphSchemaAdditions'
+        remove:
+          $ref: '#/components/schemas/GraphSchemaRemovals'
+    GraphSchemaAdditions:
+      type: object
+      description: What to add. Entries for an existing `major` or relationship `name` are merged into it.
+      additionalProperties: false
+      properties:
+        kindDefs:
+          type: array
+          items:
+            $ref: '#/components/schemas/GraphSchemaKindDef'
+        relationshipDefs:
+          type: array
+          items:
+            $ref: '#/components/schemas/GraphSchemaRelationshipDef'
+    GraphSchemaRemovals:
+      type: object
+      description: What to remove. Everything listed must exist in the current schema.
+      additionalProperties: false
+      properties:
+        kindDefs:
+          type: array
+          description: |
+            Removes the listed minors. A major left with no minors is removed. A kind that a remaining relationship still uses cannot be removed.
+          items:
+            $ref: '#/components/schemas/GraphSchemaKindDef'
+        relationshipDefs:
+          type: array
+          description: |
+            Removes only the listed pairs. To remove a relationship's last pair, remove the whole relationship with `relationships`.
+          items:
+            $ref: '#/components/schemas/GraphSchemaRelationshipDef'
+        relationships:
+          type: array
+          description: Names of relationships to remove, with all their pairs.
+          items:
+            type: string
+    GraphSchemaKindDef:
+      type: object
+      description: A major kind and minor kinds under it.
+      additionalProperties: false
+      required: [major, minors]
+      properties:
+        major:
+          type: string
+          description: The major kind. `Dataset` is reserved.
+          pattern: '^[A-Za-z_][A-Za-z0-9_]*$'
+          maxLength: 64
+          example: Organization
+        minors:
+          type: array
+          minItems: 1
+          description: Minor kinds, without duplicates. `*` allows any minor kind. A minor kind cannot contain `/`.
+          items:
+            type: string
+            minLength: 1
+          example: [Government, Minister]
+    GraphSchemaRelationshipDef:
+      type: object
+      description: A relationship name and kind pairs it may connect.
+      additionalProperties: false
+      required: [name, endpoints]
+      properties:
+        name:
+          type: string
+          description: The relationship name. `IS_ATTRIBUTE` is reserved.
+          pattern: '^[A-Za-z_][A-Za-z0-9_]*$'
+          maxLength: 64
+          example: AS_MINISTER
+        endpoints:
+          type: array
+          minItems: 1
+          description: Kind pairs, without duplicates.
+          items:
+            $ref: '#/components/schemas/GraphSchemaEndpoint'
+    GraphSchemaEndpoint:
+      type: object
+      description: |
+        A kind pair. Both sides are written as `Major/Minor` and must be declared in the schema's `kindDefs`. `Major/*` means any minor kind of that major.
+      additionalProperties: false
+      required: [from, to]
+      properties:
+        from:
+          type: string
+          description: The kind of the entity that holds the relationship.
+          example: Organization/Government
+        to:
+          type: string
+          description: The kind of the related entity (`relatedEntityId`).
+          example: Organization/Minister
+    GraphSchema:
+      type: object
+      description: A stored version of the graph schema. Every field is always present, and lists are never null.
+      required: [version, description, kindDefs, relationshipDefs, change, createdAt]
+      properties:
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+          example: 1
+        description:
+          type: string
+          description: Empty if the schema has no description.
+        kindDefs:
+          type: array
+          items:
+            $ref: '#/components/schemas/GraphSchemaKindDef'
+        relationshipDefs:
+          type: array
+          items:
+            $ref: '#/components/schemas/GraphSchemaRelationshipDef'
+        change:
+          type: string
+          enum: [replace, patch]
+          description: How this version was created, by `PUT` (`replace`) or `PATCH` (`patch`).
+        createdAt:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          description: |
+            What went wrong. For a schema that breaks the rules, a summary line followed by one `path: message` line per violation.
